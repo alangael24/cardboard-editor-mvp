@@ -1,10 +1,12 @@
 import { z } from "zod"
+
+import { zTimeline } from "@/lib/timeline-schema"
 import { protectedProcedure, router } from "@/server/trpc"
 
 const zAgentInput = z.object({
   projectId: z.string().min(1),
   command: z.string().min(1).max(2000),
-  timeline: z.any()
+  timeline: zTimeline
 })
 
 // Define the video editing tools as a system prompt

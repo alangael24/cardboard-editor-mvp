@@ -9,7 +9,7 @@ import {
   type WorkflowAspectRatio,
   type WorkflowDraft,
   type WorkflowStylePreset
-} from "@/lib/workflow"
+} from "@/lib/workflow-contracts"
 import { trpc } from "@/trpc/react"
 
 type AssetOption = {
