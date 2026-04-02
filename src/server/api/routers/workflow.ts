@@ -1,56 +1,9 @@
 import { TRPCError } from "@trpc/server"
-import { z } from "zod"
 
-import {
-  WORKFLOW_ASPECT_RATIOS,
-  WORKFLOW_STYLE_PRESETS,
-  buildTimelineFromEditSpec,
-  buildWorkflowDraft
-} from "@/lib/workflow"
+import { buildTimelineFromEditSpec, buildWorkflowDraft } from "@/lib/workflow"
+import { zWorkflowApplyInput, zWorkflowGenerateInput } from "@/lib/workflow-schema"
 import { db, nowIso } from "@/server/memoryDb"
 import { protectedProcedure, router } from "@/server/trpc"
-
-const zEditSpecSegment = z.object({
-  id: z.string().min(1),
-  label: z.string().min(1),
-  purpose: z.enum(["hook", "problem", "benefit", "demo", "proof", "story", "cta"]),
-  source: z.enum(["owned", "stock"]),
-  assetId: z.string().min(1).nullable(),
-  startSec: z.number().nonnegative(),
-  durationSec: z.number().positive(),
-  inPointSec: z.number().nonnegative().nullable(),
-  outPointSec: z.number().nonnegative().nullable(),
-  query: z.string().nullable(),
-  captions: z.array(z.string()),
-  notes: z.array(z.string())
-})
-
-const zEditSpec = z.object({
-  goal: z.enum(["sale", "awareness", "education"]),
-  aspectRatio: z.enum(WORKFLOW_ASPECT_RATIOS),
-  durationSec: z.number().positive(),
-  stylePreset: z.enum(WORKFLOW_STYLE_PRESETS),
-  referenceSummary: z.string(),
-  referenceProfile: z.object({
-    stylePreset: z.enum(WORKFLOW_STYLE_PRESETS),
-    pace: z.enum(["fast", "medium", "slow"]),
-    hookType: z.enum(["problem", "benefit", "social_proof", "demo", "story"]),
-    captionStyle: z.enum(["bold_center", "karaoke", "lower_third", "minimal"]),
-    visualTone: z.enum(["native", "clean", "premium", "dramatic"]),
-    musicEnergy: z.enum(["high", "medium", "low"]),
-    ctaStyle: z.enum(["hard_sell", "soft_sell", "brand"]),
-    shotPreference: z.array(z.string()),
-    structure: z.array(z.string())
-  }),
-  timeline: z.array(zEditSpecSegment),
-  stockRequests: z.array(
-    z.object({
-      purpose: z.enum(["hook", "problem", "benefit", "demo", "proof", "story", "cta"]),
-      query: z.string().min(1),
-      reason: z.string().min(1)
-    })
-  )
-})
 
 function getProjectForUser(userId: string, projectId: string) {
   const project = db.projectsById.get(projectId)
@@ -70,18 +23,7 @@ function getLatestTranscriptionText(userId: string, assetId: string) {
 
 export const workflowRouter = router({
   generate: protectedProcedure
-    .input(
-      z.object({
-        projectId: z.string().min(1),
-        brief: z.string().min(1).max(4000),
-        referenceNotes: z.string().max(4000).optional(),
-        referenceAssetId: z.string().min(1).optional(),
-        selectedAssetIds: z.array(z.string().min(1)).optional(),
-        aspectRatio: z.enum(WORKFLOW_ASPECT_RATIOS).optional(),
-        durationSec: z.number().int().min(8).max(90).optional(),
-        stylePreset: z.enum(WORKFLOW_STYLE_PRESETS).optional()
-      })
-    )
+    .input(zWorkflowGenerateInput)
     .mutation(({ ctx, input }) => {
       getProjectForUser(ctx.userId, input.projectId)
 
@@ -135,12 +77,7 @@ export const workflowRouter = router({
     }),
 
   apply: protectedProcedure
-    .input(
-      z.object({
-        projectId: z.string().min(1),
-        editSpec: zEditSpec
-      })
-    )
+    .input(zWorkflowApplyInput)
     .mutation(({ ctx, input }) => {
       getProjectForUser(ctx.userId, input.projectId)
 
